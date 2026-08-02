@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Roleta Dom Cowboy</title>
+<style>
+  :root{
+    --bg: #0e1b16;
+    --felt: #123024;
+    --gold: #c9a24b;
+    --gold-light: #e8c97a;
+    --gold-dim: #8a6a26;
+    --cream: #f0e6d2;
+    --red: #8b2e2e;
+    --leather: #2a1c10;
+    --leather-dark: #1c1209;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    min-height:100%;
+    background: radial-gradient(circle at 50% 20%, #16281f 0%, var(--bg) 65%);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    color: var(--cream);
+  }
+  body{
+    display:flex;
+    justify-content:center;
+    padding: 26px 16px 60px;
+  }
+  .stage{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:20px;
+    width:100%;
+    max-width: 980px;
+  }
+  h1{
+    margin:0;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    font-weight:400;
+    text-align:center;
+    text-shadow: 0 2px 8px rgba(0,0,0,.5);
+  }
+  h1 .sub{
+    display:block;
+    font-size: .62rem;
+    letter-spacing: 4px;
+    color: rgba(240,230,210,.45);
+    margin-top: 4px;
+  }
+
+  .layout{
+    display:flex;
+    flex-direction:row;
+    align-items:stretch;
+    justify-content:center;
+    gap: 34px;
+    width:100%;
+  }
+  .wheel-col{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:22px;
+    flex: 0 0 auto;
+  }
+
+  /* ---------- Wheel ---------- */
+  .wheel-wrap{
+    position:relative;
+    width: min(62vw, 320px);
+    height: min(62vw, 320px);
+  }
+  .pointer{
+    position:absolute;
+    top:-13px;
+    left:50%;
+    transform: translateX(-50%);
+    width:0; height:0;
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-top: 24px solid var(--gold-light);
+    z-index: 10;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.6));
+  }
+  .rim{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    background: conic-gradient(from 0deg, var(--gold), var(--gold-dim), var(--gold), var(--gold-dim), var(--gold));
+    box-shadow: 0 12px 30px rgba(0,0,0,.55), inset 0 0 0 4px rgba(0,0,0,.25);
+    padding: 10px;
+  }
+  .wheel{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    position:relative;
+    transform: rotate(0deg);
+    box-shadow: inset 0 0 20px rgba(0,0,0,.6);
+    overflow:hidden;
+  }
+  .wheel svg{ width:100%; height:100%; display:block; }
+  .hub{
+    position:absolute;
+    top:50%; left:50%;
+    width: 15%; height: 15%;
+    transform: translate(-50%,-50%);
+    background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 60%, #7a5a1f 100%);
+    border-radius:50%;
+    box-shadow: 0 4px 10px rgba(0,0,0,.5), inset 0 0 4px rgba(0,0,0,.4);
+    z-index: 5;
+  }
+  .spin-btn{
+    background: linear-gradient(180deg, var(--gold-light), var(--gold) 60%, var(--gold-dim));
+    border: none;
+    color: #241a06;
+    font-family: inherit;
+    font-weight:700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-size: .9rem;
+    padding: 13px 38px;
+    border-radius: 999px;
+    cursor:pointer;
+    box-shadow: 0 6px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.5);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .spin-btn:active{ transform: translateY(2px); box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+  .spin-btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+  /* ---------- Side plaque ---------- */
+  .side-col{
+    flex: 1 1 400px;
+    max-width: 440px;
+    display:flex;
+  }
+  .plaque{
+    position:relative;
+    width:100%;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.03), rgba(0,0,0,.15)),
+      var(--leather);
+    border: 1px solid rgba(201,162,75,.4);
+    border-radius: 18px;
+    box-shadow: 0 14px 34px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.3);
+    padding: 22px 22px 24px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .plaque::before, .plaque::after{
+    content:"";
+    position:absolute;
+    width:9px; height:9px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold-dim));
+    box-shadow: 0 1px 2px rgba(0,0,0,.6);
+  }
+  .plaque::before{ top:12px; left:12px; }
+  .plaque::after{ top:12px; right:12px; }
+  .plaque .corner-b1, .plaque .corner-b2{
+    position:absolute;
+    width:9px; height:9px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold-dim));
+    box-shadow: 0 1px 2px rgba(0,0,0,.6);
+    bottom:12px;
+  }
+  .corner-b1{ left:12px; }
+  .corner-b2{ right:12px; }
+
+  .plaque-title{
+    font-size: .72rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(240,230,210,.55);
+    text-align:center;
+  }
+  .divider{
+    height:1px;
+    background: linear-gradient(90deg, transparent, rgba(201,162,75,.6), transparent);
+  }
+
+  .result{
+    text-align:center;
+    min-height: 60px;
+  }
+  .result .placeholder{
+    color: rgba(240,230,210,.5);
+    font-size: .95rem;
+    font-style: italic;
+    padding: 6px 4px;
+  }
+  .result .num{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width: 58px;
+    height: 58px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold) 65%, var(--gold-dim));
+    color: #241a06;
+    font-size: 1.8rem;
+    font-weight:700;
+    box-shadow: 0 4px 10px rgba(0,0,0,.4);
+  }
+  .result .combo{
+    margin-top:12px;
+    font-size: 1rem;
+    color: var(--cream);
+    letter-spacing: .5px;
+    line-height:1.5;
+  }
+  .result .combo.bust{ color:#d98a8a; }
+
+  .result, .categories{
+    opacity:0;
+    transform: translateY(8px);
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  .result.show, .categories.show{
+    opacity:1;
+    transform: translateY(0);
+  }
+
+  .categories{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .cat-card{
+    background: rgba(0,0,0,.2);
+    border: 1px solid rgba(201,162,75,.3);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .cat-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .cat-badge{
+    flex: 0 0 auto;
+    width: 26px; height:26px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, var(--gold-light), var(--gold-dim));
+    color:#241a06;
+    font-weight:700;
+    font-size:.85rem;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .cat-name{
+    flex:1 1 auto;
+    font-weight:700;
+    color: var(--gold-light);
+    letter-spacing: .5px;
+    font-size: .85rem;
+    text-transform:uppercase;
+  }
+  .cat-roll-btn{
+    flex: 0 0 auto;
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: inherit;
+    font-size: .74rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor:pointer;
+    transition: background .15s ease, color .15s ease;
+  }
+  .cat-roll-btn:hover{ background: var(--gold); color:#241a06; }
+  .cat-roll-btn:disabled{ opacity:.4; cursor:not-allowed; }
+  .cat-display{
+    font-size: .92rem;
+    line-height:1.45;
+    min-height: 1.3em;
+    color: rgba(240,230,210,.5);
+    font-style: italic;
+  }
+  .cat-display.filled{
+    color: var(--cream);
+    font-style: normal;
+  }
+  .cat-display .rolling-num{
+    color: var(--gold-light);
+    font-weight:700;
+    font-style: normal;
+  }
+
+  @media (max-width: 800px){
+    .layout{ flex-direction:column; align-items:center; }
+    .side-col{ max-width: min(94vw, 440px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <h1>Roleta Dom Cowboy<span class="sub">Sessão da noite</span></h1>
+
+  <div class="layout">
+    <div class="wheel-col">
+      <div class="wheel-wrap">
+        <div class="pointer"></div>
+        <div class="rim">
+          <div class="wheel" id="wheel">
+            <svg viewBox="0 0 300 300"></svg>
+          </div>
+        </div>
+        <div class="hub"></div>
+      </div>
+      <button class="spin-btn" id="spinBtn">Girar</button>
+    </div>
+
+    <div class="side-col">
+      <div class="plaque">
+        <div class="corner-b1"></div>
+        <div class="corner-b2"></div>
+        <div class="plaque-title">Resultado da Sessão</div>
+        <div class="divider"></div>
+
+        <div class="result" id="result">
+          <div class="placeholder" id="resultPlaceholder">Gire a roleta para revelar o desafio da sessão.</div>
+          <div id="resultFilled" style="display:none;">
+            <div class="num" id="resultNum"></div>
+            <div class="combo" id="resultCombo"></div>
+          </div>
+        </div>
+
+        <div class="divider" id="catDivider" style="display:none;"></div>
+        <div class="categories" id="categories"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const outcomes = {
+    "1": "V + X + Y + Z",
+    "2": "V + W + Y + Z",
+    "3": "V + W + Z",
+    "4": "V + X + Z",
+    "5": "V + Z",
+    "6": "V + Y + Z",
+    "7": "W + Z",
+    "8": "X + Z",
+    "9": "V + W + X + Y + Z",
+    "0": "V + W + X + Y + sem gozar. Fica com o saco cheio e tenta de novo depois, potro."
+  };
+
+  const outcomeLetters = {
+    "1": ["V","X","Y","Z"],
+    "2": ["V","W","Y","Z"],
+    "3": ["V","W","Z"],
+    "4": ["V","X","Z"],
+    "5": ["V","Z"],
+    "6": ["V","Y","Z"],
+    "7": ["W","Z"],
+    "8": ["X","Z"],
+    "9": ["V","W","X","Y","Z"],
+    "0": ["V","W","X","Y"]
+  };
+
+  const categoryData = {
+    V: {
+      name: "V — Roupas (O que o Dom Cowboy manda você vestir)",
+      outcomes: {
+        "1": "Escolhe duas opções, seu preguiçoso.",
+        "2": "Fica pelado. Agora.",
+        "3": "Coloca meias safadas.",
+        "4": "Você é minha sissy de rodeio hoje. Veste tudo que tem de safado.",
+        "5": "Você é meu animalzinho. Máscara de animal ou fica pelado. Escolhe rápido.",
+        "6": "Meia-calça. Eu sei que você gosta de se sentir putinha.",
+        "7": "Você é minha boneca de rodeio. Látex, nylon, couro ou lycra. Vista.",
+        "8": "Coloca alguma roupa que te deixa com tesão pra se tocar.",
+        "9": "Você é meu prisioneiro de rodeio. Algemas nos pulsos e tornozelos. Agora.",
+        "0": "Jackpot do Dom. Rola de novo e faz todos os números entre os dois resultados."
+      }
+    },
+    W: {
+      name: "W — Bondage (Como o Dom Cowboy te amarra)",
+      outcomes: {
+        "1": "Sem sorte. Escolhe duas opções.",
+        "2": "Harness de corda ou couro. Coloca.",
+        "3": "Amarra as mãos.",
+        "4": "Se engasga. Agora.",
+        "5": "Venda nos olhos.",
+        "6": "Amarra as pernas juntas.",
+        "7": "Coleira. Você é meu animal.",
+        "8": "Amarra o pau e as bolas com um laço bem apertado.",
+        "9": "Full bondage. Faz 2+3+4+5+6+7. Tudo.",
+        "0": "Jackpot do Dom. Rola de novo e faz todos os números entre os dois resultados."
+      }
+    },
+    X: {
+      name: "X — Humilhação (Como o Dom Cowboy te rebaixa)",
+      outcomes: {
+        "1": "Sem sorte. Escolhe duas opções.",
+        "2": "Coleira com guia longa. Anda de quatro como o cachorro que você é.",
+        "3": "Chupa um dildo.",
+        "4": "Deepthroat num dildo grande. Cinco vezes. Sem falta de ar de mentira.",
+        "5": "Espalha o pré-gozo na cara toda.",
+        "6": "Lamba seu próprio pré-gozo.",
+        "7": "De quatro e age como a putinha de rodeio que você é.",
+        "8": "Gema alto e implora pra gozar. Se tiver medo de alguém ouvir… já era.",
+        "9": "Plug anal no seu cu guloso. Enfia.",
+        "0": "Jackpot do Dom. Rola de novo e faz todos os números entre os dois resultados."
+      }
+    },
+    Y: {
+      name: "Y — Punição (O que o Dom Cowboy faz quando você erra)",
+      outcomes: {
+        "1": "Sem sorte. Escolhe duas opções.",
+        "2": "Engasga com meias usadas.",
+        "3": "Edge 10 vezes. Só depois talvez eu deixe você gozar.",
+        "4": "Coloca uma calcinha na cabeça.",
+        "5": "Mãos amarradas atrás das costas. Boa sorte tentando se tocar.",
+        "6": "Sem mãos. Acha outro jeito de se masturbar.",
+        "7": "10 palmadas na sua bundinha de potro.",
+        "8": "10 palmadas nas bolas enquanto se toca.",
+        "9": "Aperta os mamilos com força.",
+        "0": "Jackpot do Dom. Rola de novo e faz todos os números entre os dois resultados."
+      }
+    },
+    Z: {
+      name: "Z — Gozar (Se o Dom Cowboy deixa ou não)",
+      outcomes: {
+        "1": "Sem sorte. Não goza hoje. Fica com o saco cheio.",
+        "2": "Goza no próprio corpo.",
+        "3": "Goza na mão e lambe tudo.",
+        "4": "Goza na cara e deixa secar por uma hora antes de lavar.",
+        "5": "Goza nas calcinhas. (Se ficar duro ou em edge, usa até amanhã de manhã)",
+        "6": "Goza nas meias. (Se ficar duro ou em edge, usa até amanhã de manhã)",
+        "7": "Conta até 10. Se não gozar, espera 1 minuto e tenta de novo.",
+        "8": "Bom potro. Goza num lenço e se limpa depois.",
+        "9": "Jackpot do Dom. Edge até eu mandar. Depois rola de novo o buraco da sessão e escolhe como vai gozar.",
+        "0": "Sem resultado — fica sem gozar e aprende a respeitar o Dom."
+      }
+    }
+  };
+
+  function renderCategories(letters){
+    const container = document.getElementById('categories');
+    const catDivider = document.getElementById('catDivider');
+    container.innerHTML = '';
+    container.classList.remove('show');
+    catDivider.style.display = 'block';
+
+    letters.forEach(letter => {
+      const cat = categoryData[letter];
+      if (!cat) return;
+
+      const card = document.createElement('div');
+      card.className = 'cat-card';
+
+      const head = document.createElement('div');
+      head.className = 'cat-head';
+
+      const badge = document.createElement('div');
+      badge.className = 'cat-badge';
+      badge.textContent = letter;
+
+      const name = document.createElement('div');
+      name.className = 'cat-name';
+      name.textContent = cat.name;
+
+      const btn = document.createElement('button');
+      btn.className = 'cat-roll-btn';
+      btn.textContent = 'Rolar';
+
+      head.appendChild(badge);
+      head.appendChild(name);
+      head.appendChild(btn);
+
+      const display = document.createElement('div');
+      display.className = 'cat-display';
+      display.textContent = 'Aguardando o giro...';
+
+      card.appendChild(head);
+      card.appendChild(display);
+      container.appendChild(card);
+
+      btn.addEventListener('click', () => {
+        btn.disabled = true;
+        display.classList.remove('filled');
+        const finalNum = order[Math.floor(Math.random() * order.length)];
+        let ticks = 0;
+        const maxTicks = 16;
+        const interval = setInterval(() => {
+          const flickerNum = order[Math.floor(Math.random() * order.length)];
+          display.innerHTML = `<span class="rolling-num">${flickerNum}</span>`;
+          ticks++;
+          if (ticks >= maxTicks){
+            clearInterval(interval);
+            display.classList.add('filled');
+            display.innerHTML = `<span class="rolling-num">${finalNum}</span> — ${cat.outcomes[finalNum]}`;
+            btn.disabled = false;
+          }
+        }, 90);
+      });
+    });
+
+    requestAnimationFrame(() => container.classList.add('show'));
+  }
+
+  const order = ["1","2","3","4","5","6","7","8","9","0"];
+  const segColors = ["#8b2e2e","#123024"];
+  const N = order.length;
+  const segAngle = 360 / N;
+
+  const svg = document.querySelector('.wheel svg');
+  const ns = "http://www.w3.org/2000/svg";
+  const cx = 150, cy = 150, r = 150;
+
+  function polar(cx, cy, r, angleDeg){
+    const a = (angleDeg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  }
+
+  order.forEach((label, i) => {
+    const startAngle = i * segAngle;
+    const endAngle = startAngle + segAngle;
+    const [x1,y1] = polar(cx,cy,r,startAngle);
+    const [x2,y2] = polar(cx,cy,r,endAngle);
+    const largeArc = segAngle > 180 ? 1 : 0;
+
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`);
+    path.setAttribute("fill", segColors[i % 2]);
+    path.setAttribute("stroke", "#c9a24b");
+    path.setAttribute("stroke-width", "1.5");
+    svg.appendChild(path);
+
+    const midAngle = startAngle + segAngle/2;
+    const [tx, ty] = polar(cx, cy, r*0.68, midAngle);
+    const text = document.createElementNS(ns, "text");
+    text.setAttribute("x", tx);
+    text.setAttribute("y", ty);
+    text.setAttribute("fill", "#f0e6d2");
+    text.setAttribute("font-size", "20");
+    text.setAttribute("font-weight", "700");
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("dominant-baseline", "middle");
+    text.setAttribute("transform", `rotate(${midAngle}, ${tx}, ${ty})`);
+    text.textContent = label;
+    svg.appendChild(text);
+  });
+
+  const wheel = document.getElementById('wheel');
+  const spinBtn = document.getElementById('spinBtn');
+  const resultBox = document.getElementById('result');
+  const resultPlaceholder = document.getElementById('resultPlaceholder');
+  const resultFilled = document.getElementById('resultFilled');
+  const resultNum = document.getElementById('resultNum');
+  const resultCombo = document.getElementById('resultCombo');
+
+  let currentRotation = 0;
+
+  spinBtn.addEventListener('click', () => {
+    spinBtn.disabled = true;
+    resultBox.classList.remove('show');
+    document.getElementById('categories').classList.remove('show');
+    resultCombo.classList.remove('bust');
+
+    const winnerIndex = Math.floor(Math.random() * N);
+    const winnerLabel = order[winnerIndex];
+
+    const segMidAngle = winnerIndex * segAngle + segAngle / 2;
+    const fullSpins = 6;
+    const targetRotation = currentRotation
+      - (currentRotation % 360)
+      + fullSpins * 360
+      + (360 - segMidAngle);
+
+    wheel.style.transition = 'transform 5s cubic-bezier(0.12, 0.72, 0.15, 1)';
+    wheel.style.transform = `rotate(${targetRotation}deg)`;
+    currentRotation = targetRotation;
+
+    setTimeout(() => {
+      resultPlaceholder.style.display = 'none';
+      resultFilled.style.display = 'block';
+      resultNum.textContent = winnerLabel;
+      const comboText = outcomes[winnerLabel];
+      resultCombo.textContent = comboText;
+      if (winnerLabel === "0") resultCombo.classList.add('bust');
+      resultBox.classList.add('show');
+      renderCategories(outcomeLetters[winnerLabel]);
+      spinBtn.disabled = false;
+    }, 5050);
+  });
+</script>
+
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
+</body>
+</html>
